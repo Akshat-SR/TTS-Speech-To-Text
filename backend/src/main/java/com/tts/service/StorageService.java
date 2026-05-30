@@ -46,7 +46,8 @@ public class StorageService {
         }
 
         String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
-        if (!SUPPORTED_TYPES.contains(contentType)) {
+        String normalizedContentType = normalizeContentType(contentType);
+        if (!SUPPORTED_TYPES.contains(normalizedContentType)) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Unsupported audio format: " + contentType);
         }
 
@@ -61,7 +62,15 @@ public class StorageService {
             throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store uploaded file.");
         }
 
-        return new StoredFile(originalName, contentType, destination);
+        return new StoredFile(originalName, normalizedContentType, destination);
+    }
+
+    private String normalizeContentType(String contentType) {
+        int separatorIndex = contentType.indexOf(';');
+        if (separatorIndex < 0) {
+            return contentType.trim().toLowerCase();
+        }
+        return contentType.substring(0, separatorIndex).trim().toLowerCase();
     }
 
     private String extractExtension(String fileName) {
